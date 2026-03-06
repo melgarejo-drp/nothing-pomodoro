@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>● POMODORO</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222222;
+    --text: #f0f0f0;
+    --text-dim: #555555;
+    --red: #ff3b30;
+    --red-dim: #3d1210;
+    --dot-on: #f0f0f0;
+    --dot-off: #1c1c1c;
+    --dot-red: #ff3b30;
+  }
+
+  body.day {
+    --bg: #f5f5f5;
+    --surface: #ebebeb;
+    --surface2: #e0e0e0;
+    --border: #cccccc;
+    --text: #111111;
+    --text-dim: #888888;
+    --red: #e02e23;
+    --red-dim: #ffd6d4;
+    --dot-on: #111111;
+    --dot-off: #d8d8d8;
+    --dot-red: #e02e23;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', 'Courier New', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    max-width: 900px;
+    padding: 28px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .brand span { color: var(--red); }
+
+  .header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 6px;
+    transition: color 0.2s;
+    font-family: inherit;
+  }
+
+  .icon-btn:hover { color: var(--text); }
+
+  /* ── Mode tabs ── */
+  .mode-tabs {
+    display: flex;
+    gap: 2px;
+    margin-top: 32px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 2px;
+  }
+
+  .mode-tab {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 1px;
+    position: relative;
+  }
+
+  .mode-tab.active {
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  .mode-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 18px;
+    right: 18px;
+    height: 2px;
+    background: var(--red);
+  }
+
+  .mode-tab:hover:not(.active) { color: #888; }
+
+  /* ── Dot Matrix Clock ── */
+  .clock-container {
+    margin-top: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .dot-display {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .dot-digit {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  .dot-colon {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 4px;
+    margin-top: 8px;
+  }
+
+  .colon-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--dot-off);
+    transition: background 0.3s;
+  }
+
+  .colon-dot.on { background: var(--dot-on); }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dot-off);
+    transition: background 0.15s ease;
+  }
+
+  .dot.on { background: var(--dot-on); }
+  .dot.red { background: var(--dot-red); box-shadow: 0 0 6px var(--red); }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    width: 320px;
+    height: 2px;
+    background: var(--border);
+    margin-top: 4px;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--red);
+    width: 0%;
+    transition: width 1s linear;
+  }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin-top: 36px;
+  }
+
+  .ctrl-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--text-dim);
+    background: var(--surface);
+  }
+
+  .ctrl-btn.primary {
+    border-color: var(--text-dim);
+    width: 64px;
+    height: 64px;
+    font-size: 22px;
+  }
+
+  .ctrl-btn.primary:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  /* ── Settings panel ── */
+  .settings-panel {
+    display: none;
+    margin-top: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    width: 340px;
+    gap: 16px;
+    flex-direction: column;
+  }
+
+  .settings-panel.open { display: flex; }
+
+  .settings-title {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .setting-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .setting-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    width: 64px;
+    padding: 6px 10px;
+    text-align: center;
+  }
+
+  .setting-input:focus {
+    outline: none;
+    border-color: var(--red);
+  }
+
+  .settings-apply {
+    background: var(--red);
+    border: none;
+    color: #fff;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 10px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+
+  .settings-apply:hover { background: #e02e23; }
+
+  /* ── Session log ── */
+  .session-log {
+    margin-top: 52px;
+    width: 100%;
+    max-width: 480px;
+    padding: 0 24px 80px;
+  }
+
+  .log-title {
+    font-size: 9px;
+    letter-spacing: 5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .log-entry {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .log-entry:last-child { border-bottom: none; }
+
+  .log-type { color: var(--text); }
+  .log-type.work { color: var(--red); }
+
+  /* ── Assistant panel ── */
+  .assistant {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 280px;
+    z-index: 100;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .assistant-toggle {
+    position: absolute;
+    top: -36px;
+    right: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 9px;
+    letter-spacing: 3px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    text-transform: uppercase;
+  }
+
+  .assistant-toggle:hover { color: var(--text); }
+
+  .assistant-body {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--red);
+    padding: 16px;
+    transition: all 0.3s;
+  }
+
+  .assistant-body.collapsed { display: none; }
+
+  .assistant-label {
+    font-size: 8px;
+    letter-spacing: 4px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .assistant-msg {
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text-dim);
+    min-height: 40px;
+    transition: color 0.3s;
+  }
+
+  .assistant-msg.alert { color: #ff6b64; }
+
+  .assistant-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    background: var(--red);
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+    vertical-align: middle;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── No external font fallback ── */
+  @supports not (font-family: 'Space Mono') {
+    body { font-family: 'Courier New', monospace; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span>●</span> NOTHING POMODORO</div>
+  <div class="header-actions">
+    <button class="icon-btn" id="themeBtn" title="Toggle Day/Night">◐</button>
+    <button class="icon-btn" id="settingsBtn" title="Settings">⚙</button>
+  </div>
+</header>
+
+<div class="mode-tabs">
+  <button class="mode-tab active" data-mode="work">WORK</button>
+  <button class="mode-tab" data-mode="short">SHORT</button>
+  <button class="mode-tab" data-mode="long">LONG</button>
+</div>
+
+<div class="clock-container">
+  <div class="dot-display" id="dotDisplay"></div>
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="ctrl-btn" id="resetBtn" title="Reset">↺</button>
+  <button class="ctrl-btn primary" id="playBtn" title="Play/Pause">▶</button>
+</div>
+
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-title">Timer Settings</div>
+  <div class="setting-row">
+    <span class="setting-label">WORK (min)</span>
+    <input class="setting-input" type="number" id="setWork" min="1" max="60" value="25">
+  </div>
+  <div class="setting-row">
+    <span class="setting-label">SHORT BREAK (min)</span>
+    <input class="setting-input" type="number" id="setShort" min="1" max="30" value="5">
+  </div>
+  <div class="setting-row">
+    <span class="setting-label">LONG BREAK (min)</span>
+    <input class="setting-input" type="number" id="setLong" min="1" max="60" value="15">
+  </div>
+  <button class="settings-apply" id="applySettings">APPLY</button>
+</div>
+
+<div class="session-log">
+  <div class="log-title">Session Log</div>
+  <div id="logList"></div>
+</div>
+
+<!-- Assistant -->
+<div class="assistant">
+  <button class="assistant-toggle" id="assistantToggle">ASSIST ▾</button>
+  <div class="assistant-body" id="assistantBody">
+    <div class="assistant-label"><span class="assistant-dot"></span>LIMONCITO</div>
+    <div class="assistant-msg" id="assistantMsg">Listo cuando empieces.</div>
+  </div>
+</div>
+
+<script>
+// ── Dot-matrix font (5 cols × 7 rows) ──
+const DIGITS = {
+  '0': [1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1],
+  '1': [0,0,1,0,0, 0,1,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,1,1,1,0],
+  '2': [1,1,1,1,1, 0,0,0,0,1, 0,0,0,0,1, 1,1,1,1,1, 1,0,0,0,0, 1,0,0,0,0, 1,1,1,1,1],
+  '3': [1,1,1,1,1, 0,0,0,0,1, 0,0,0,0,1, 0,1,1,1,1, 0,0,0,0,1, 0,0,0,0,1, 1,1,1,1,1],
+  '4': [1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1, 0,0,0,0,1, 0,0,0,0,1, 0,0,0,0,1],
+  '5': [1,1,1,1,1, 1,0,0,0,0, 1,0,0,0,0, 1,1,1,1,1, 0,0,0,0,1, 0,0,0,0,1, 1,1,1,1,1],
+  '6': [1,1,1,1,1, 1,0,0,0,0, 1,0,0,0,0, 1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1],
+  '7': [1,1,1,1,1, 0,0,0,0,1, 0,0,0,0,1, 0,0,0,1,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0],
+  '8': [1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1],
+  '9': [1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1, 0,0,0,0,1, 0,0,0,0,1, 1,1,1,1,1],
+};
+
+// ── State ──
+const TIPS = [
+  "Cada 25 min de foco = un ladrillo sólido.",
+  "Los descansos no son pérdida de tiempo — son inversión.",
+  "Apaga notificaciones. El mundo puede esperar 25 min.",
+  "¿Tienes agua cerca? Hidratarse mejora el foco.",
+  "Una tarea a la vez. El multitasking es ilusión.",
+  "Si una idea aparece, anótala y sigue. No la sigas ahora.",
+  "El momentum se construye sesión a sesión.",
+  "Revisaste tu lista de tareas antes de empezar?",
+  "Estira el cuello y los hombros en el descanso.",
+  "Cerrá pestañas irrelevantes. Menos ruido, más señal.",
+];
+
+let settings = JSON.parse(localStorage.getItem('pomo_settings') || 'null') || { work: 25, short: 5, long: 15 };
+let log = JSON.parse(localStorage.getItem('pomo_log') || '[]');
+
+let modeKey = 'work';
+let totalSecs = settings.work * 60;
+let remaining = totalSecs;
+let running = false;
+let interval = null;
+let colonOn = true;
+let tipIdx = 0;
+let lastTipTime = 0;
+
+// ── Build dot display ──
+function buildDisplay() {
+  const el = document.getElementById('dotDisplay');
+  el.innerHTML = '';
+  // M1 M2 : S1 S2
+  const parts = ['m1', 'm2', 'colon', 's1', 's2'];
+  parts.forEach(p => {
+    if (p === 'colon') {
+      const col = document.createElement('div');
+      col.className = 'dot-colon';
+      col.id = 'colon';
+      col.innerHTML = '<div class="colon-dot" id="cd1"></div><div class="colon-dot" id="cd2"></div>';
+      el.appendChild(col);
+    } else {
+      const d = document.createElement('div');
+      d.className = 'dot-digit';
+      d.id = 'digit-' + p;
+      for (let i = 0; i < 35; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        d.appendChild(dot);
+      }
+      el.appendChild(d);
+    }
+  });
+}
+
+function renderDigit(id, char, red = false) {
+  const el = document.getElementById('digit-' + id);
+  if (!el) return;
+  const pattern = DIGITS[char] || DIGITS['0'];
+  const dots = el.querySelectorAll('.dot');
+  dots.forEach((d, i) => {
+    d.className = 'dot';
+    if (pattern[i]) d.classList.add(red ? 'red' : 'on');
+  });
+}
+
+function renderTime(secs, alert = false) {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  renderDigit('m1', mm[0], alert);
+  renderDigit('m2', mm[1], alert);
+  renderDigit('s1', ss[0], alert);
+  renderDigit('s2', ss[1], alert);
+  // colon
+  const cd1 = document.getElementById('cd1');
+  const cd2 = document.getElementById('cd2');
+  if (cd1) cd1.className = 'colon-dot' + (colonOn ? ' on' : '');
+  if (cd2) cd2.className = 'colon-dot' + (colonOn ? ' on' : '');
+}
+
+function updateProgress() {
+  const pct = ((totalSecs - remaining) / totalSecs) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ── Timer ──
+function tick() {
+  if (!running) return;
+  colonOn = !colonOn;
+  remaining--;
+  const alert = remaining <= 120;
+  renderTime(remaining, alert);
+  updateProgress();
+  updateAssistant();
+
+  if (remaining <= 0) {
+    clearInterval(interval);
+    running = false;
+    document.getElementById('playBtn').textContent = '▶';
+    playBeep();
+    addLog();
+    showNotification();
+    setAssistant('⏱ Tiempo! Buen trabajo. Toma un respiro.', true);
+  }
+}
+
+function start() {
+  if (remaining <= 0) reset();
+  running = true;
+  interval = setInterval(tick, 1000);
+  document.getElementById('playBtn').textContent = '⏸';
+  if (Notification.permission === 'default') Notification.requestPermission();
+}
+
+function pause() {
+  running = false;
+  clearInterval(interval);
+  document.getElementById('playBtn').textContent = '▶';
+}
+
+function reset() {
+  pause();
+  remaining = totalSecs;
+  colonOn = true;
+  renderTime(remaining);
+  updateProgress();
+  setAssistant('Listo cuando empieces.');
+}
+
+function setMode(key) {
+  modeKey = key;
+  const map = { work: settings.work, short: settings.short, long: settings.long };
+  totalSecs = map[key] * 60;
+  reset();
+  document.querySelectorAll('.mode-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.mode === key);
+  });
+}
+
+// ── Assistant ──
+function setAssistant(msg, alert = false) {
+  const el = document.getElementById('assistantMsg');
+  el.textContent = msg;
+  el.className = 'assistant-msg' + (alert ? ' alert' : '');
+}
+
+function updateAssistant() {
+  const now = Date.now();
+  if (remaining === 120) {
+    setAssistant('⚠ Quedan 2 minutos — ve terminando.', true);
+    return;
+  }
+  if (remaining === 60) {
+    setAssistant('⚠ Último minuto. Cierra lo que estás haciendo.', true);
+    return;
+  }
+  if (running && now - lastTipTime > 90000) {
+    lastTipTime = now;
+    setAssistant(TIPS[tipIdx % TIPS.length]);
+    tipIdx++;
+  }
+}
+
+// ── Audio ──
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = 880;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.8);
+  } catch(e) {}
+}
+
+// ── Notifications ──
+function showNotification() {
+  const labels = { work: 'Pomodoro', short: 'Descanso corto', long: 'Descanso largo' };
+  if (Notification.permission === 'granted') {
+    new Notification('● ' + labels[modeKey] + ' completado', {
+      body: '¡Buen trabajo! Tiempo de cambiar.',
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23ff3b30"/></svg>'
+    });
+  }
+}
+
+// ── Log ──
+function addLog() {
+  const labels = { work: 'WORK', short: 'SHORT BREAK', long: 'LONG BREAK' };
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  log.unshift({ type: modeKey, label: labels[modeKey], time });
+  if (log.length > 5) log.pop();
+  localStorage.setItem('pomo_log', JSON.stringify(log));
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('logList');
+  if (!log.length) { el.innerHTML = '<div class="log-entry" style="color:#333">No sessions yet</div>'; return; }
+  el.innerHTML = log.map(e =>
+    `<div class="log-entry">
+      <span class="log-type ${e.type === 'work' ? 'work' : ''}">${e.label}</span>
+      <span>${e.time}</span>
+    </div>`
+  ).join('');
+}
+
+// ── Settings ──
+function applySettings() {
+  settings.work = parseInt(document.getElementById('setWork').value) || 25;
+  settings.short = parseInt(document.getElementById('setShort').value) || 5;
+  settings.long = parseInt(document.getElementById('setLong').value) || 15;
+  localStorage.setItem('pomo_settings', JSON.stringify(settings));
+  setMode(modeKey);
+}
+
+// ── Event listeners ──
+document.getElementById('playBtn').addEventListener('click', () => {
+  running ? pause() : start();
+});
+
+document.getElementById('resetBtn').addEventListener('click', reset);
+
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const isDay = document.body.classList.toggle('day');
+  document.getElementById('themeBtn').textContent = isDay ? '●' : '◐';
+  localStorage.setItem('pomo_theme', isDay ? 'day' : 'night');
+});
+
+// Restore saved theme
+if (localStorage.getItem('pomo_theme') === 'day') {
+  document.body.classList.add('day');
+  document.getElementById('themeBtn').textContent = '●';
+}
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  document.getElementById('settingsPanel').classList.toggle('open');
+});
+
+document.getElementById('applySettings').addEventListener('click', () => {
+  applySettings();
+  document.getElementById('settingsPanel').classList.remove('open');
+});
+
+document.querySelectorAll('.mode-tab').forEach(btn => {
+  btn.addEventListener('click', () => setMode(btn.dataset.mode));
+});
+
+document.getElementById('assistantToggle').addEventListener('click', () => {
+  const body = document.getElementById('assistantBody');
+  const btn = document.getElementById('assistantToggle');
+  const collapsed = body.classList.toggle('collapsed');
+  btn.textContent = collapsed ? 'ASSIST ▸' : 'ASSIST ▾';
+});
+
+// Sync settings inputs
+document.getElementById('setWork').value = settings.work;
+document.getElementById('setShort').value = settings.short;
+document.getElementById('setLong').value = settings.long;
+
+// ── Init ──
+buildDisplay();
+renderTime(remaining);
+renderLog();
+setAssistant('Listo cuando empieces.');
+
+// Rotate tips every 3 min when idle
+setInterval(() => {
+  if (!running) return;
+  if (remaining > 120) {
+    lastTipTime = Date.now() - 91000; // force next update
+  }
+}, 180000);
+</script>
+</body>
+</html>
